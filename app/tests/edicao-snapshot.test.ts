@@ -86,3 +86,17 @@ describe("impressaoInstancia", () => {
     expect(impressaoInstancia(b)).not.toBe(impressaoInstancia(base()));
   });
 });
+
+describe("impressaoInstancia: dias de folga", () => {
+  it("snapshot anterior ao campo equivale a zero dias de folga", () => {
+    const nova = base();
+    nova.professores[0].dias_folga = 0;
+    expect(impressaoInstancia(nova)).toBe(impressaoInstancia(base()));
+  });
+
+  it("muda quando os dias de folga mudam", () => {
+    const nova = base();
+    nova.professores[0].dias_folga = 1;
+    expect(impressaoInstancia(nova)).not.toBe(impressaoInstancia(base()));
+  });
+});

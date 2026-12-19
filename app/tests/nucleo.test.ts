@@ -126,6 +126,7 @@ describe("traduzirNucleo", () => {
         "aulas_juntas:t1",
         "disciplina_sincronizada:g3",
         "disponibilidade_disciplina:d2",
+        "folgas:p1",
       ],
       instancia,
     );
@@ -133,7 +134,10 @@ describe("traduzirNucleo", () => {
   });
 
   it("traduz disponibilidade da disciplina pelo nome", () => {
-    const [texto] = traduzirNucleo(["disponibilidade_disciplina:d2"], instancia);
+    const [texto] = traduzirNucleo(
+      ["disponibilidade_disciplina:d2"],
+      instancia,
+    );
     expect(texto).toContain("Educação Física");
     expect(texto).not.toContain("d2");
   });
@@ -306,5 +310,71 @@ describe("traduzirViolacoes (edição manual)", () => {
         instancia,
       )[0].texto,
     ).toBe("Conflito nas restrições básicas (professor/turma/carga)");
+  });
+});
+
+describe("núcleo: dias de folga do professor", () => {
+  // 5 dias com 2 horários cada; Ana dá `carga` aulas na única turma
+  const comFolgas = (carga: number, diasFolga: number): InstanciaMotor => ({
+    ...instancia,
+    slots: [0, 1, 2, 3, 4].flatMap((dia) =>
+      [0, 1].map((ordem) => ({
+        id: `s${dia}${ordem}`,
+        dia,
+        ordem,
+        turno_id: "tn1",
+      })),
+    ),
+    professores: [
+      {
+        id: "p1",
+        nome: "Ana Souza",
+        disponibilidade: {},
+        dias_folga: diasFolga,
+      },
+    ],
+    atribuicoes: [
+      { ...instancia.atribuicoes[0], carga_semanal: carga, geminadas: 0 },
+    ],
+  });
+
+  it("carga que não cabe nos dias restantes: diz quantas folgas suprimir", () => {
+    // 6 aulas em 2 horários por dia = ao menos 3 dias; cabem 2 folgas, não 3
+    const [texto] = traduzirNucleo(["folgas:p1"], comFolgas(6, 3));
+    expect(texto).toContain("Ana Souza");
+    expect(texto).toContain("6 aulas");
+    expect(texto).toContain("ao menos 3 dias");
+    expect(texto).toContain("suprima 1 dia de folga");
+    expect(texto).toContain("de 3 para 2");
+    expect(texto).toContain("Como resolver:");
+  });
+
+  it("conta os horários indisponíveis do professor", () => {
+    // o 2º horário indisponível nos 5 dias deixa 1 aula por dia: 4 aulas
+    // pedem 4 dias
+    const inst = comFolgas(4, 3);
+    inst.professores[0].disponibilidade = Object.fromEntries(
+      [0, 1, 2, 3, 4].map((dia) => [`s${dia}1`, "indisponivel"]),
+    );
+    const [texto] = traduzirNucleo(["folgas:p1"], inst);
+    expect(texto).toContain("ao menos 4 dias");
+    expect(texto).toContain("suprima 2 dias de folga");
+    expect(texto).toContain("de 3 para 1");
+  });
+
+  it("conflito com o restante do horário: sugere a regra preferencial", () => {
+    const [texto] = traduzirNucleo(["folgas:p1"], comFolgas(4, 3));
+    expect(texto).toContain("Ana Souza");
+    expect(texto).toContain("3 dias de folga");
+    expect(texto).toContain("Como resolver:");
+    expect(texto).toContain("preferencial");
+    expect(texto).not.toContain("suprima");
+  });
+
+  it("na edição manual: orienta a concentrar as aulas", () => {
+    const [violacao] = traduzirViolacoes(["folgas:p1"], comFolgas(4, 3));
+    expect(violacao.texto).toContain("Ana Souza");
+    expect(violacao.texto).toContain("3 dias de folga");
+    expect(violacao.texto).toContain("Como resolver:");
   });
 });

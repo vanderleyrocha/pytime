@@ -9,7 +9,7 @@ const UUID_A = "00000000-0000-4000-8000-00000000000a";
 const UUID_B = "00000000-0000-4000-8000-00000000000b";
 
 describe("catálogo de regras", () => {
-  it("tem exatamente os 14 tipos do motor", () => {
+  it("tem exatamente os 15 tipos do motor", () => {
     expect(Object.keys(CATALOGO_REGRAS).sort()).toEqual([
       "aulas_juntas",
       "compactacao_dias",
@@ -17,6 +17,7 @@ describe("catálogo de regras", () => {
       "disponibilidade_disciplina",
       "disponibilidade_professor",
       "distribuicao_disciplina",
+      "folgas_professor",
       "geminadas",
       "janelas_professor",
       "nao_mesmo_dia",
@@ -109,5 +110,16 @@ describe("catálogo de regras", () => {
     expect(esquemaParametros.safeParse({ tipo: "geminadas" }).success).toBe(
       true,
     );
+  });
+});
+
+describe("regra de dias de folga do professor", () => {
+  it("é alternável, obrigatória por padrão e sem parâmetros", () => {
+    expect(CATALOGO_REGRAS.folgas_professor.modo).toBe("alternavel");
+    expect(CATALOGO_REGRAS.folgas_professor.temParametros).toBe(false);
+    expect(hardPadrao("folgas_professor")).toBe(true);
+    expect(
+      esquemaParametros.safeParse({ tipo: "folgas_professor" }).success,
+    ).toBe(true);
   });
 });

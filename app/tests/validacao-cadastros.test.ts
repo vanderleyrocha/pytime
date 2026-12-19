@@ -3,6 +3,7 @@ import {
   esquemaAtribuicao,
   esquemaDisciplina,
   esquemaGrade,
+  esquemaProfessor,
   esquemaRecurso,
   esquemaTurma,
   esquemaTurno,
@@ -27,6 +28,18 @@ describe("schemas de cadastro", () => {
     expect(esquemaDisciplina.safeParse({ nome: "Matemática" }).success).toBe(
       true,
     );
+  });
+  it("professor: dias de folga inteiros de 0 a 6, zero por padrão", () => {
+    const semCampo = esquemaProfessor.safeParse({ nome: "Ana" });
+    expect(semCampo.success && semCampo.data.dias_folga).toBe(0);
+    const ok = esquemaProfessor.safeParse({ nome: "Ana", dias_folga: "2" });
+    expect(ok.success && ok.data.dias_folga).toBe(2);
+    for (const invalido of [-1, 7, 1.5]) {
+      expect(
+        esquemaProfessor.safeParse({ nome: "Ana", dias_folga: invalido })
+          .success,
+      ).toBe(false);
+    }
   });
   it("recurso coage capacidade e exige >= 1", () => {
     const ok = esquemaRecurso.safeParse({ nome: "Lab", capacidade: "2" });

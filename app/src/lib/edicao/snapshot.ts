@@ -27,6 +27,13 @@ function semDisponibilidadeVazia<
   return item;
 }
 
+function semFolgaZero<T extends { dias_folga?: number }>(item: T): T {
+  if (item.dias_folga !== 0) return item;
+  const copia = { ...item };
+  delete copia.dias_folga;
+  return copia;
+}
+
 /**
  * Impressão digital estável da instância: igual ⇔ mesmos dados de entrada
  * para o motor (ignora a ordem das listas e o budget da geração). Compara o
@@ -38,6 +45,7 @@ export function impressaoInstancia(instancia: InstanciaMotor): string {
     // campo ausente (snapshot antigo) ≡ vazio
     turmas: instancia.turmas.map(semDisponibilidadeVazia),
     disciplinas: instancia.disciplinas.map(semDisponibilidadeVazia),
+    professores: instancia.professores.map(semFolgaZero),
   };
   delete dados.budget_segundos;
   return createHash("sha256").update(canonico(dados)).digest("hex");

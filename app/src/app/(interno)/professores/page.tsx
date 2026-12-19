@@ -11,11 +11,19 @@ export default async function PaginaProfessores() {
   const supabase = await criarClienteServidor();
   const { data: professores } = await supabase
     .from("professores")
-    .select("id, nome")
+    .select("id, nome, dias_folga")
     .eq("unidade_id", perfil.unidade_id)
     .order("nome");
 
-  const campos = [{ nome: "nome", rotulo: "Nome", tipo: "texto" as const }];
+  const campos = [
+    { nome: "nome", rotulo: "Nome", tipo: "texto" as const },
+    {
+      nome: "dias_folga",
+      rotulo: "Dias de folga na semana (0 = sem exigência)",
+      tipo: "numero" as const,
+      padrao: "0",
+    },
+  ];
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
@@ -26,6 +34,7 @@ export default async function PaginaProfessores() {
         <thead>
           <tr className="border-b text-left">
             <th className="py-2">Nome</th>
+            <th>Dias de folga</th>
             <th className="w-72"></th>
           </tr>
         </thead>
@@ -33,6 +42,7 @@ export default async function PaginaProfessores() {
           {(professores ?? []).map((p) => (
             <tr key={p.id} className="border-b">
               <td className="py-2">{p.nome}</td>
+              <td>{p.dias_folga || "—"}</td>
               <td className="flex gap-2 py-2">
                 <Link
                   className="inline-flex h-8 items-center rounded-md border px-3 text-sm underline-offset-2 hover:underline"

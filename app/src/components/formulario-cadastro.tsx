@@ -22,6 +22,8 @@ export type Campo = {
   rotulo: string;
   tipo: "texto" | "numero" | "selecao";
   opcoes?: { valor: string; rotulo: string }[];
+  /** valor inicial ao adicionar (o campo é obrigatório) */
+  padrao?: string;
 };
 
 export function FormularioCadastro({
@@ -91,7 +93,7 @@ export function FormularioCadastro({
                   id={c.nome}
                   name={c.nome}
                   type={c.tipo === "numero" ? "number" : "text"}
-                  defaultValue={String(registro?.[c.nome] ?? "")}
+                  defaultValue={String(registro?.[c.nome] ?? c.padrao ?? "")}
                   required
                 />
               )}

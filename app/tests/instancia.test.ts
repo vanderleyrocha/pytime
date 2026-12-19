@@ -82,3 +82,17 @@ describe("montarInstancia", () => {
     expect(inst.disciplinas[0].disponibilidade).toEqual({});
   });
 });
+
+describe("montarInstancia: dias de folga", () => {
+  it("leva os dias de folga do professor ao motor", () => {
+    const comFolga = {
+      ...dados,
+      professores: [{ id: "p1", nome: "Amanda", dias_folga: 2 }],
+    };
+    expect(montarInstancia(comFolga, 60).professores[0].dias_folga).toBe(2);
+  });
+
+  it("professor sem o campo sai com zero", () => {
+    expect(montarInstancia(dados, 60).professores[0].dias_folga).toBe(0);
+  });
+});

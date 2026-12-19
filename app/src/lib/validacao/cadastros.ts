@@ -16,7 +16,16 @@ export const esquemaRecurso = z.object({
   capacidade: z.coerce.number().int().min(1, "Capacidade mínima é 1"),
 });
 
-export const esquemaProfessor = z.object({ nome: nomeObrigatorio });
+export const esquemaProfessor = z.object({
+  nome: nomeObrigatorio,
+  // dias da semana sem aula, à escolha do motor (regra folgas_professor)
+  dias_folga: z.coerce
+    .number()
+    .int("Dias de folga deve ser um número inteiro")
+    .min(0, "Dias de folga não pode ser negativo")
+    .max(6, "Dias de folga deve ser no máximo 6")
+    .default(0),
+});
 
 const horaValida = z.string().regex(/^\d{2}:\d{2}$/, "Hora no formato HH:MM");
 
