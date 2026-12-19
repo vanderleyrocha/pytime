@@ -136,6 +136,16 @@ cada commit; a suíte pytest completa roda no `pre-push`.
 
 - Skill `nova-regra` (`.claude/skills/nova-regra/`): passo a passo TDD para
   adicionar uma regra ao catálogo. Use-a sempre que criar regra nova.
+- Skill `validar` (`.claude/skills/validar/`): escolhe e roda as validações
+  conforme as pastas alteradas, com as travas de staging e de worker ligado.
+- Skill `benchmark` (`.claude/skills/benchmark/`): compara `master` × branch
+  no benchmark 20/40/80 e diz como ler e registrar o resultado.
+- Skill `deploy-vps` (`.claude/skills/deploy-vps/`): checklist de publicação
+  e rollback na VPS. Só roda quando o usuário digita `/deploy-vps`.
+- Plugins habilitados em `.claude/settings.json` (marketplace oficial):
+  `superpowers`, `pyright-lsp`, `typescript-lsp`, `context7`, `playwright` e
+  `pr-review-toolkit`. Os dois LSP exigem `npm install -g pyright
+  typescript-language-server typescript` em cada máquina.
 - Agente `revisor-engine` (`.claude/agents/revisor-engine.md`): reviewer com a
   rubrica arquitetural deste arquivo. Despache-o para revisar qualquer mudança
   em `engine/` antes do merge.
