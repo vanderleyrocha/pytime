@@ -79,7 +79,7 @@ def test_folgas_soft_descreve_quantas_folgas_faltaram_ao_professor():
 
     assert custo.custo == 4
     [ocorrencia] = custo.ocorrencias
-    assert ocorrencia.descricao == "prof-his: faltaram dias de folga (pedidos: 4)"
+    assert ocorrencia.descricao == "prof-his: dia de folga não cumprido (pedidos: 4)"
     assert ocorrencia.unidades == 2
     assert ocorrencia.celulas == []
 

@@ -11,7 +11,7 @@ class RegraFolgasProfessor(Regra):
     em no máximo `dias da semana - dias_folga` dias, com um literal por
     professor no núcleo de conflito (`folgas:<professor_id>`). Soft: cobra
     1×peso por dia de folga que faltou, numa ocorrência por professor cujas
-    `unidades` são as folgas que faltaram.
+    `unidades` são as folgas que faltaram (a tela mostra "×N" ao lado).
 
     Os dias da semana são os dias com horário em qualquer turno da
     instância. Folga é o dia inteiro: um professor de dois turnos só folga
@@ -68,5 +68,6 @@ class RegraFolgasProfessor(Regra):
                     self.tipo,
                     faltaram,
                     self.config.peso,
-                    f"{prof.nome}: faltaram dias de folga (pedidos: {prof.dias_folga})",
+                    f"{prof.nome}: dia de folga não cumprido"
+                    f" (pedidos: {prof.dias_folga})",
                 )
