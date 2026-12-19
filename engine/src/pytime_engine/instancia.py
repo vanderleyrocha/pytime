@@ -62,6 +62,9 @@ class Professor(BaseModel):
     nome: str
     # slot_id -> status; slot ausente = disponivel
     disponibilidade: dict[str, Disponibilidade] = Field(default_factory=dict)
+    # dias da semana sem nenhuma aula, à escolha do motor (regra
+    # folgas_professor); 0 = sem exigência
+    dias_folga: int = Field(default=0, ge=0)
 
 
 class Recurso(BaseModel):

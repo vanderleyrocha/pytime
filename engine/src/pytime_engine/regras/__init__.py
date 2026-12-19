@@ -10,6 +10,7 @@ from . import (
     disponibilidade,  # noqa: F401,E402
     disponibilidade_disciplina,  # noqa: F401,E402
     distribuicao,  # noqa: F401,E402
+    folgas_professor,  # noqa: F401,E402
     geminadas,  # noqa: F401,E402
     janelas,  # noqa: F401,E402
     mesmo_dia,  # noqa: F401,E402
