@@ -125,9 +125,17 @@ mypy src                            # checagem de tipos
 python bench/benchmark.py           # benchmark 20/40/80 turmas (demorado)
 ```
 
-CI (`.github/workflows/ci.yml`) roda motor, app e worker em todo push na
-`master` e em todo PR. Testes de banco (worker + RLS) só rodam se o secret
-`SUPABASE_DB_URL_STAGING` existir — nunca aponte para o banco de produção.
+**O CI do GitHub está desativado desde 19/12/2026** (custo do Actions; projeto
+ainda em andamento). A validação é **local**: rode os comandos acima conforme
+as pastas alteradas (skill `validar`) e relate o resultado no PR. Não espere
+"CI verde" para o merge. Com o CI desligado, ninguém aplica as migrations no
+staging: antes dos testes do worker e de RLS, rode
+`npx supabase db push --db-url "<staging>"`.
+
+O workflow (`.github/workflows/ci.yml`) continua no repositório e cobre motor,
+app, worker, RLS e E2E em todo push na `master` e em todo PR; os testes de
+banco só rodam se o secret `SUPABASE_DB_URL_STAGING` existir — nunca aponte
+para o banco de produção. Reativar: `gh workflow enable CI`.
 
 Pre-commit está configurado (`pre-commit install` uma vez): ruff + mypy a
 cada commit; a suíte pytest completa roda no `pre-push`.

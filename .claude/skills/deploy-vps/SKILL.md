@@ -15,17 +15,20 @@ checklist; em caso de divergência, valem os documentos.
 Publicar afeta a **produção** (`https://pytime.safira.app.br`) e reinicia os
 serviços. Só execute o deploy, o `db push` ou o rollback com pedido explícito
 do usuário **nesta conversa**; um "pode publicar" de outra sessão não vale.
-Os passos de leitura (conferir CI, diff, migrations pendentes) podem ser
+Os passos de leitura (conferir validação, diff, migrations pendentes) podem ser
 feitos sem perguntar.
 
 ## 1. Antes de publicar
 
-- [ ] **`master` atualizada e CI verde** no commit que vai ao ar:
+- [ ] **`master` atualizada e validada** no commit que vai ao ar:
 
   ```bash
   git checkout master && git pull origin master
-  gh run list --branch master --limit 3
   ```
+
+  O CI do GitHub está desativado (custo do Actions): o que vale é a
+  validação local (skill `validar`) do que mudou desde o último deploy. Se
+  ela não foi feita ou relatada no PR, rode antes de publicar.
 
   O script publica o `HEAD` (ou `REF=...`), nunca mudanças não commitadas.
 - [ ] **O que mudou desde o último deploy**:
