@@ -18,6 +18,10 @@ class RegraFolgasProfessor(Regra):
     no dia em que não tem aula em nenhum deles. Dia em que as turmas do
     professor não têm horário já conta como folga.
 
+    Pedido maior que os dias da semana vale como a semana inteira (6 folgas
+    em 5 dias = 5): no hard é inviável para quem tem aula, no soft cobra
+    cada dia trabalhado.
+
     As ocorrências não marcam células: a folga que faltou não tem um dia
     próprio (qualquer dia trabalhado poderia ser o excedente).
 
@@ -54,7 +58,9 @@ class RegraFolgasProfessor(Regra):
                     # só viável (sem prova de ótimo)
                     ctx.model.add(trab_dia <= sum(ocupacoes))
                 trabalha.append(trab_dia)
-            limite = dias_semana - prof.dias_folga
+            # pedido acima da semana vale como a semana inteira: sem o piso,
+            # o teto de `faltaram` proibiria dias de trabalho no modo soft
+            limite = max(0, dias_semana - prof.dias_folga)
             if self.config.hard:
                 lit = ctx.assumption(f"folgas:{prof.id}")
                 ctx.model.add(sum(trabalha) <= limite).only_enforce_if(lit)
