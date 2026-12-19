@@ -1,0 +1,23 @@
+[Unit]
+Description=PyTime - worker da fila de geracoes (motor CP-SAT)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pytime
+Group=pytime
+EnvironmentFile=/home/pytime/env/worker.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/pytime/venv/bin/python -m pytime_worker.principal
+Restart=always
+RestartSec=5
+# a VPS divide CPU e RAM com outro site: o solver cede a vez e tem teto.
+# Pico medido em 80 turmas: 1,7 GB (budget 60 s) e 2,0 GB (budget 300 s).
+Nice=10
+CPUWeight=20
+MemoryHigh=2300M
+MemoryMax=2800M
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

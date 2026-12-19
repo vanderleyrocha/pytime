@@ -1,0 +1,19 @@
+[Unit]
+Description=PyTime - app Next.js (pytime.safira.app.br)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pytime
+Group=pytime
+WorkingDirectory=/home/pytime/pytime/app
+Environment=NODE_ENV=production
+ExecStart=/home/pytime/.nvm/versions/node/v22.24.0/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+MemoryHigh=640M
+MemoryMax=768M
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

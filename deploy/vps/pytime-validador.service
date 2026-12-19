@@ -1,0 +1,21 @@
+[Unit]
+Description=PyTime - validador da edicao manual (POST /avaliar em 127.0.0.1:8091)
+After=network.target
+
+[Service]
+User=pytime
+Group=pytime
+EnvironmentFile=/home/pytime/env/validador.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/pytime/venv/bin/python -m pytime_worker.validador
+Restart=always
+RestartSec=3
+MemoryHigh=768M
+MemoryMax=1G
+# so o app local chama o validador
+IPAddressDeny=any
+IPAddressAllow=localhost
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
