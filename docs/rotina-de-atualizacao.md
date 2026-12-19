@@ -38,12 +38,27 @@ npx supabase link --project-ref jrdnelyzvpvniukqamdm
 
 As mudanças chegam num branch dedicado (ex.: `claude/...`).
 
+> **CI do GitHub desativado desde 19/12/2026** (custo do Actions). Enquanto
+> estiver assim, a validação é **local**, antes do merge, conforme o que mudou:
+>
+> | Mudou em… | Rodar |
+> | --- | --- |
+> | `engine/` | `cd engine && ruff check . && ruff format --check . && mypy src && pytest` |
+> | `app/` | `cd app && npm run teste && npm run lint && npm run build` |
+> | `worker/` | `cd worker && pytest -q && ruff check . && ruff format --check .` (staging, §4) |
+> | `supabase/` | `db push` no staging e testes de RLS (§2.3) |
+>
+> Os hooks (`pre-commit install`) já rodam ruff + mypy no commit e a suíte do
+> motor no push. Para o workflow não disparar caso seja reativado sem querer,
+> use `[skip ci]` na mensagem do commit. Reativar: `gh workflow enable CI`;
+> aí volta a valer "CI verde" no lugar de "validação local" neste documento.
+
 ### Opção A — pelo GitHub (recomendada)
 
 1. Abra o PR do branch para a `master` (se ainda não existir).
-2. Espere o **CI ficar verde**: jobs *Motor*, *App*, *Worker* e, quando os
-   secrets do staging existem, *E2E*. O job *Worker* já aplica as migrations
-   do branch no **staging** e roda os testes de RLS lá.
+2. Confirme a **validação local** do branch (quadro acima) e registre o
+   resultado na descrição do PR. Com o CI ligado, este passo era esperar os
+   jobs *Motor*, *App*, *Worker* e *E2E* ficarem verdes.
 3. Mudou tela? Rode o app localmente (`cd app && npm run dev`) e confira a
    tela alterada: não há mais preview automático por PR.
 4. *Merge pull request* → depois *Delete branch*.
@@ -59,7 +74,7 @@ git push origin master
 git push origin --delete <nome-do-branch>     # opcional, limpa o branch
 ```
 
-Só faça o merge local se o CI do branch estiver verde.
+Só faça o merge local se a validação local do branch tiver passado.
 
 ### Descobrir o que mudou (decide os próximos passos)
 
@@ -102,8 +117,9 @@ preenchido).
 
 ### 2.3 Staging
 
-O CI já aplica as migrations no staging a cada PR/push. Só faça manualmente
-se estiver testando fora do CI:
+Com o CI desativado, as migrations **não** chegam sozinhas ao staging:
+aplique-as antes de rodar os testes de banco (com o CI ligado, o job *Worker*
+fazia isso a cada PR/push):
 
 ```bash
 npx supabase db push --db-url "<URL do session pooler do staging>"
@@ -126,7 +142,7 @@ SUPABASE_DB_URL="<mesma URL>" python supabase/tests/rodar_testes.py   # RESULTAD
 
 Migration aplicada não "desfaz" sozinha. O caminho é uma **nova migration**
 corrigindo/revertendo (peça ao Claude ou escreva em
-`supabase/migrations/<timestamp>_<descricao>.sql`), passar pelo CI e aplicar
+`supabase/migrations/<timestamp>_<descricao>.sql`), passar pela validação local e aplicar
 com `db push`. Não edite uma migration que já foi aplicada em produção.
 
 ---
@@ -202,7 +218,7 @@ dashboard do Supabase antes.
 
 ## 5. Ordem completa quando várias peças mudaram
 
-1. CI verde no PR → merge na `master` (§1).
+1. Validação local do branch → merge na `master` (§1).
 2. `npx supabase db push` na produção (§2), se houver migration aditiva.
 3. Envs novas na VPS, se houver (§3.1).
 4. `bash deploy/vps/deploy.sh` (§3.2), se mudou app, motor ou worker.
@@ -216,7 +232,7 @@ Mudanças com ordem especial são registradas em [`deploy.md`](deploy.md)
 
 ## 6. Checklist rápido
 
-- [ ] CI verde no PR
+- [ ] Validação local passou (CI do GitHub desativado)
 - [ ] Merge na `master` e branch apagado
 - [ ] Migrations novas? `migration list` → `db push` → `migration list`
 - [ ] Envs novas na VPS?

@@ -73,9 +73,17 @@ cd worker && pytest -q && ruff check . && ruff format --check .
 python supabase/tests/rodar_testes.py      # da raiz; termina com RESULTADO: OK
 ```
 
+Mudou `supabase/migrations/`? Aplique no staging antes dos testes; com o CI
+desativado, nada faz isso sozinho:
+
+```bash
+npx supabase db push --db-url "$SUPABASE_DB_URL"
+```
+
 Sem `SUPABASE_DB_URL` definida: rode só o `ruff` do worker e diga claramente
-que os testes de banco ficaram para o CI (que os roda contra o staging quando
-o secret `SUPABASE_DB_URL_STAGING` existe). Não peça a URL de produção nem
+que os testes de banco **não foram rodados**. O CI do GitHub está desativado
+(custo do Actions), então nada mais vai cobri-los: o usuário precisa fornecer
+a URL do staging ou aceitar o merge sem eles. Não peça a URL de produção nem
 improvise outro banco.
 
 Staging pausado (plano gratuito, ~7 dias sem uso) dá erro de conexão: precisa
@@ -97,7 +105,7 @@ ambiente do app. Encerre o validador que você iniciou ao terminar.
 
 Para cada bloco: rodou ou não, passou ou falhou, e a saída relevante da falha.
 Liste à parte o que ficou sem rodar (sem banco, E2E, benchmark) para que o
-usuário saiba o que o CI ainda precisa confirmar.
+usuário saiba o que ficou sem cobertura (não há CI para confirmar depois).
 
 ## Armadilhas
 

@@ -79,6 +79,10 @@ fly deploy --remote-only
 
 ## 4. Staging (testes de banco no CI)
 
+> O CI do GitHub está **desativado desde 19/12/2026** (custo do Actions). O
+> staging continua sendo o banco dos testes, agora rodados localmente: ver
+> `rotina-de-atualizacao.md` §1 e §2.3. O que segue descreve o CI ligado.
+
 Projeto Supabase separado, só para testes: o CI roda nele os testes de banco
 do worker e os de RLS (pgTAP). **Nunca** aponte o CI para o banco de produção,
 porque os testes do worker reivindicam a geração pendente mais antiga. E
