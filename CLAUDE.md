@@ -16,12 +16,14 @@ cenários nomeados/duplicados/oficial) implementada; 3B (exportações) e 3C
 
 - **Motor** (`engine/`): Python 3.12, `ortools>=9.10` (CP-SAT), `pydantic>=2.7`,
   `pytest`. Instalação: `cd engine && pip install -e ".[dev]"`.
-- **App** (`app/`): Next.js App Router + shadcn/ui na Vercel; Supabase
-  (Postgres/RLS/Auth/Realtime).
-- **Worker** (`worker/`): pacote Python separado no Fly.io; consome a fila
+- **App** (`app/`): Next.js App Router + shadcn/ui, na VPS da Hostinger
+  (`https://pytime.safira.app.br`); Supabase (Postgres/RLS/Auth/Realtime).
+- **Worker** (`worker/`): pacote Python separado, na mesma VPS (serviços
+  systemd `pytime-worker` e `pytime-validador`); consome a fila
   `geracoes` e roda o motor; o processo `validador` (mesmo pacote) serve
   `POST /avaliar` da edição manual. Pode importar `pytime_engine` e `psycopg`.
-  Deploy e envs em `docs/deploy.md`.
+  Deploy e envs em `docs/deploy-vps.md` (`bash deploy/vps/deploy.sh`);
+  Supabase e staging em `docs/deploy.md`.
 - Identificadores, mensagens, docstrings e commits **em português**.
 
 ## Regras arquiteturais invioláveis do motor
@@ -108,9 +110,9 @@ cd app && npx playwright test
 python supabase/tests/rodar_testes.py
 
 # worker: exige SUPABASE_DB_URL e NENHUM worker rodando contra o mesmo banco
-#   (os testes reivindicam a geração pendente mais antiga; o worker do Fly
-#    rouba o job e a suíte falha com job=None). Pare antes:
-#      fly machine stop <id> --app pytime-worker
+#   (os testes reivindicam a geração pendente mais antiga; um worker ligado
+#    rouba o job e a suíte falha com job=None). Use o STAGING: o worker da
+#    VPS aponta para a produção.
 cd worker && pytest -q && ruff check . && ruff format --check .
 python -m pytime_worker.principal                                 # roda o worker localmente
 VALIDADOR_TOKEN=dev python -m pytime_worker.validador             # validador local (:8080)
