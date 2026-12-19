@@ -88,22 +88,22 @@ de budget de **180 s ou mais**. O pico cresce com o budget: budgets perto de
 
 Estado em 19/12/2026: app, validador e worker **no ar** na VPS e validados
 pela interface (login, duas gerações concluídas pelo worker da VPS, edição
-manual com veredito). As máquinas do Fly foram destruídas; falta a Vercel.
+manual com veredito). As máquinas do Fly foram destruídas e o projeto da
+Vercel foi excluído: `https://pytime.safira.app.br` é o único endereço.
 
 Feito:
 
 1. Supabase → Auth → URL Configuration: Site URL trocada para
-   `https://pytime.safira.app.br` (os links de convite usam a Site URL) e
-   `https://pytime.safira.app.br/**` acrescentada às Redirect URLs.
+   `https://pytime.safira.app.br` (os links de convite usam a Site URL);
+   Redirect URLs reduzidas a `https://pytime.safira.app.br/**` e
+   `http://localhost:3000/**`.
 2. Worker da VPS ligado (`systemctl enable --now pytime-worker`).
 3. Fly: `fly scale count worker=0 validador=0 --app pytime-worker` destruiu
    as duas máquinas. O app `pytime-worker` continua existindo, vazio.
+4. Vercel: projeto `pytime` excluído (com ele, os previews por PR).
 
 Pendente:
 
-4. Vercel: remover o projeto `pytime` (ou deixá-lo redirecionando para o
-   domínio novo) e, depois, tirar `https://pytime.vercel.app/**` das Redirect
-   URLs do Supabase.
 5. Fly: `fly apps destroy pytime-worker` quando não houver mais chance de
    voltar atrás; o `fly.toml` e o `worker/Dockerfile` podem sair do repo junto.
 
