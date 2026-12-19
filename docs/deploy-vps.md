@@ -86,27 +86,27 @@ de budget de **180 s ou mais**. O pico cresce com o budget: budgets perto de
 
 ## Corte (Vercel e Fly → VPS)
 
-Estado em 19/12/2026: app, validador e worker **no ar** na VPS. O worker do
-Fly e o projeto da Vercel ainda existem e precisam ser desligados.
+Estado em 19/12/2026: app, validador e worker **no ar** na VPS e validados
+pela interface (login, duas gerações concluídas pelo worker da VPS, edição
+manual com veredito). As máquinas do Fly foram destruídas; falta a Vercel.
 
 Feito:
 
 1. Supabase → Auth → URL Configuration: Site URL trocada para
    `https://pytime.safira.app.br` (os links de convite usam a Site URL) e
-   `https://pytime.safira.app.br/**` acrescentada às Redirect URLs. A
-   `https://pytime.vercel.app/**` continua na lista até a Vercel sair.
-2. Worker da VPS ligado (`systemctl enable --now pytime-worker`). Ele convive
-   com o do Fly sem duplicar jobs (a fila usa `for update skip locked`), mas
-   enquanto os dois existirem uma geração pode cair em qualquer um.
+   `https://pytime.safira.app.br/**` acrescentada às Redirect URLs.
+2. Worker da VPS ligado (`systemctl enable --now pytime-worker`).
+3. Fly: `fly scale count worker=0 validador=0 --app pytime-worker` destruiu
+   as duas máquinas. O app `pytime-worker` continua existindo, vazio.
 
 Pendente:
 
-3. Parar o Fly: `fly auth login` e `fly scale count 0 --app pytime-worker`
-   (ou destruir o app quando a VPS estiver validada).
-4. Vercel: remover o projeto `pytime` ou deixá-lo redirecionando para o
-   domínio novo; depois, tirar `https://pytime.vercel.app/**` das Redirect
-   URLs.
+4. Vercel: remover o projeto `pytime` (ou deixá-lo redirecionando para o
+   domínio novo) e, depois, tirar `https://pytime.vercel.app/**` das Redirect
+   URLs do Supabase.
+5. Fly: `fly apps destroy pytime-worker` quando não houver mais chance de
+   voltar atrás; o `fly.toml` e o `worker/Dockerfile` podem sair do repo junto.
 
 Rodar a suíte do worker continua exigindo que nenhum worker consuma o banco
-usado nos testes (`deploy.md` §3). Contra o staging isso já vale: nem a VPS
-nem o Fly apontam para ele.
+usado nos testes. Contra o staging isso já vale: a VPS aponta para a
+produção.

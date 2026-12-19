@@ -5,7 +5,7 @@ Três peças: Supabase (banco/auth), Vercel (app Next.js), Fly.io (worker).
 > **Desde 19/12/2026** o app, o validador e o worker rodam na VPS da
 > Hostinger, em `https://pytime.safira.app.br`: ver
 > [`deploy-vps.md`](deploy-vps.md). As seções 2 (Vercel) e 3 (Fly.io) ficam
-> como registro da hospedagem anterior; as seções 1 e 4 (Supabase) seguem
+> como registro da hospedagem anterior (as máquinas do Fly foram destruídas); as seções 1 e 4 (Supabase) seguem
 > valendo.
 
 ## 1. Supabase

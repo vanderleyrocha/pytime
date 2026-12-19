@@ -9,8 +9,7 @@ Peças e onde cada uma é atualizada:
 | Mudou em…                                  | O que fazer                 | Onde                    |
 | ------------------------------------------ | --------------------------- | ----------------------- |
 | `supabase/migrations/`                     | aplicar migrations          | Supabase (produção)     |
-| `app/`                                     | deploy do app               | Vercel                  |
-| `engine/`, `worker/`, `fly.toml`           | deploy do worker/validador  | Fly.io (`pytime-worker`)|
+| `app/`, `engine/`, `worker/`, `deploy/vps/` | publicar na VPS             | VPS (`deploy/vps/deploy.sh`) |
 | `docs/`, `.claude/`, testes, CI            | nada além do merge          | —                       |
 
 > Comandos rodam da **raiz do repositório**, salvo indicação. Exemplos em
@@ -24,8 +23,7 @@ Peças e onde cada uma é atualizada:
 git --version
 node --version            # 22.x
 npx supabase --version    # CLI do Supabase via npx
-fly version               # flyctl  (fly auth login)
-vercel --version          # só se o deploy da Vercel for manual (vercel login)
+ssh pedemeia-vps hostname # acesso SSH de root à VPS (host no ~/.ssh/config)
 ```
 
 E o projeto Supabase de produção linkado (uma vez):
@@ -46,7 +44,8 @@ As mudanças chegam num branch dedicado (ex.: `claude/...`).
 2. Espere o **CI ficar verde**: jobs *Motor*, *App*, *Worker* e, quando os
    secrets do staging existem, *E2E*. O job *Worker* já aplica as migrations
    do branch no **staging** e roda os testes de RLS lá.
-3. Se houver preview da Vercel no PR, abra e confira a tela alterada.
+3. Mudou tela? Rode o app localmente (`cd app && npm run dev`) e confira a
+   tela alterada: não há mais preview automático por PR.
 4. *Merge pull request* → depois *Delete branch*.
 
 ### Opção B — pela linha de comando
@@ -132,110 +131,72 @@ com `db push`. Não edite uma migration que já foi aplicada em produção.
 
 ---
 
-## 3. App Next.js na Vercel (só se mudou `app/`)
+## 3. App, validador e worker na VPS (se mudou `app/`, `engine/` ou `worker/`)
+
+Os três rodam na VPS da Hostinger, em `https://pytime.safira.app.br`, e são
+publicados juntos por um script. Detalhes da instalação (serviços, limites,
+arquivos de ambiente) em [`deploy-vps.md`](deploy-vps.md).
 
 ### 3.1 Envs novas?
 
 Se a mudança introduziu uma variável de ambiente nova (procure por
-`process.env.` no diff ou veja o `.env.example`), cadastre **antes** do
-deploy:
+`process.env.` e `os.environ` no diff ou veja o `.env.example`), acrescente
+**antes** do deploy, no arquivo certo da VPS:
 
 ```bash
-cd app
-vercel env add <NOME> production
+ssh pedemeia-vps
+nano /home/pytime/env/app.env        # ou validador.env / worker.env
 ```
 
 Variáveis secretas (`SUPABASE_SERVICE_ROLE_KEY`, `VALIDADOR_TOKEN`, …)
-**nunca** levam o prefixo `NEXT_PUBLIC_`. Alterar uma env só vale após um
-novo deploy.
+**nunca** levam o prefixo `NEXT_PUBLIC_`. As `NEXT_PUBLIC_*` entram no bundle
+no build, então só valem depois de um novo deploy. Se trocar o
+`VALIDADOR_TOKEN`, use o **mesmo valor** em `app.env` e `validador.env`.
 
 ### 3.2 Deploy
 
-- **Integração Git ativa** (projeto conectado ao GitHub na Vercel): o push na
-  `master` já dispara o deploy de produção. Acompanhe em *Vercel → Deployments*.
-- **Manual**:
-
-  ```bash
-  cd app
-  vercel deploy --prod
-  ```
-
-### 3.3 Conferir
-
-Login no domínio de produção → painel carrega → abrir a tela alterada →
-`/geracoes` abre.
-
-### 3.4 Voltar atrás
-
-*Vercel → Deployments* → deploy anterior → *Promote to Production*, ou:
-
-```bash
-cd app
-vercel rollback
-```
-
----
-
-## 4. Worker e validador no Fly.io (só se mudou `engine/`, `worker/` ou `fly.toml`)
-
-### 4.1 Deploy
-
-Da **raiz** do repo (o build precisa enxergar `engine/` e `worker/`):
+Da **raiz** do repo, no bash do Git (não no PowerShell):
 
 ```bash
 git checkout master && git pull origin master
-fly deploy --remote-only
+bash deploy/vps/deploy.sh
 ```
 
-Atualiza os dois processos (`worker` e `validador`). Não precisa de Docker
-local. Uma geração em andamento no momento do deploy pode ser interrompida;
-se possível, faça o deploy quando não houver geração rodando
-(`/geracoes` no app).
+O script compila numa pasta ao lado e só então troca as pastas e reinicia os
+serviços. Uma geração em andamento no momento do reinício é interrompida; se
+possível, publique quando não houver geração rodando (`/geracoes` no app).
 
-### 4.2 Conferir
+### 3.3 Conferir
+
+O script termina mostrando `active` para os serviços, `{"ok": true}` do
+validador e `app /login: 200`. Depois, no app: login → tela alterada → gerar
+um horário pequeno → abrir a edição manual de um cenário (o veredito do
+validador deve aparecer). Logs:
 
 ```bash
-fly status --app pytime-worker                    # máquinas "started", checks "passing"
-curl https://pytime-worker.fly.dev/saude          # {"ok": true}
-fly logs --app pytime-worker                      # "Worker PyTime iniciado." e
-                                                  # "Validador PyTime ouvindo na porta 8080."
+ssh pedemeia-vps "journalctl -u pytime-app -u pytime-validador -u pytime-worker -n 50 --no-pager"
 ```
 
-Depois, no app: gere um horário pequeno e abra a edição manual de um
-cenário (o veredito do validador deve aparecer).
+### 3.4 Voltar atrás
 
-### 4.3 Secrets
+A versão anterior fica em `/home/pytime/pytime.antigo`; o comando de retorno
+está em [`deploy-vps.md`](deploy-vps.md) ("Publicar uma versão"). Outra
+opção é publicar de novo o commit bom: `REF=<commit> bash deploy/vps/deploy.sh`.
 
-Trocar um secret reinicia as máquinas automaticamente:
+---
 
-```bash
-fly secrets list --app pytime-worker
-fly secrets set --app pytime-worker NOME="valor"
-```
+## 4. Rodar os testes do worker localmente
 
-Se trocar o `VALIDADOR_TOKEN`, cadastre o **mesmo valor** na Vercel
-(`vercel env add VALIDADOR_TOKEN production`, removendo o antigo antes com
-`vercel env rm`) e refaça o deploy do app.
-
-### 4.4 Voltar atrás
+Os testes reivindicam a geração pendente mais antiga, então **nenhum worker
+pode estar consumindo o banco usado nos testes**. Use sempre o **staging**: o
+worker da VPS aponta para a produção e não interfere.
 
 ```bash
-fly releases --app pytime-worker --image          # lista versões e imagens
-fly deploy --remote-only --image <imagem-da-versão-anterior>
-```
-
-### 4.5 Rodar os testes do worker localmente
-
-Os testes reivindicam a geração pendente mais antiga; o worker do Fly
-"rouba" o job se estiver ligado. Use sempre o **staging** e pare a máquina
-do processo `worker` (o validador não precisa parar):
-
-```bash
-fly machine list --app pytime-worker              # veja qual é a do processo "worker"
-fly machine stop <id> --app pytime-worker
 cd worker && SUPABASE_DB_URL="<URL do staging>" pytest -q
-fly machine start <id> --app pytime-worker        # NÃO esqueça de religar
 ```
+
+Se o staging estiver pausado (plano gratuito, ~7 dias sem uso), reative no
+dashboard do Supabase antes.
 
 ---
 
@@ -243,11 +204,10 @@ fly machine start <id> --app pytime-worker        # NÃO esqueça de religar
 
 1. CI verde no PR → merge na `master` (§1).
 2. `npx supabase db push` na produção (§2), se houver migration aditiva.
-3. Envs novas na Vercel, se houver (§3.1).
-4. Deploy do app na Vercel (§3.2) — automático ou `vercel deploy --prod`.
-5. `fly deploy --remote-only` (§4), se mudou motor/worker.
-6. Smoke test: login → tela alterada → gerar um horário → abrir o cenário.
-7. Se a migration era destrutiva, inverta 2 e 4/5 (código antes do banco).
+3. Envs novas na VPS, se houver (§3.1).
+4. `bash deploy/vps/deploy.sh` (§3.2), se mudou app, motor ou worker.
+5. Smoke test: login → tela alterada → gerar um horário → abrir o cenário.
+6. Se a migration era destrutiva, inverta 2 e 4 (código antes do banco).
 
 Mudanças com ordem especial são registradas em [`deploy.md`](deploy.md)
 (ex.: "Primeira subida da Fase 3A"); confira lá antes de começar.
@@ -259,8 +219,6 @@ Mudanças com ordem especial são registradas em [`deploy.md`](deploy.md)
 - [ ] CI verde no PR
 - [ ] Merge na `master` e branch apagado
 - [ ] Migrations novas? `migration list` → `db push` → `migration list`
-- [ ] Envs novas na Vercel?
-- [ ] App publicado (Vercel) e conferido
-- [ ] Motor/worker mudou? `fly deploy --remote-only` → `fly status` → `/saude`
+- [ ] Envs novas na VPS?
+- [ ] App, motor ou worker mudou? `bash deploy/vps/deploy.sh` → serviços `active`
 - [ ] Smoke test no domínio de produção
-- [ ] Máquina do worker no Fly ligada (se você parou para testes)
