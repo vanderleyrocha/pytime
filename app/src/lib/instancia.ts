@@ -7,7 +7,7 @@ export type DadosUnidade = {
   slots: { id: string; dia: number; ordem: number; turno_id: string }[];
   turmas: { id: string; nome: string; turno_id: string }[];
   disciplinas: { id: string; nome: string }[];
-  professores: { id: string; nome: string }[];
+  professores: { id: string; nome: string; dias_folga?: number }[];
   disponibilidades: { professor_id: string; slot_id: string; status: string }[];
   recursos: { id: string; nome: string; capacidade: number }[];
   atribuicoes: {
@@ -57,6 +57,9 @@ export type InstanciaMotor = {
     id: string;
     nome: string;
     disponibilidade: Record<string, string>;
+    // opcional: snapshots de gerações anteriores ao campo não o têm (o
+    // motor assume 0)
+    dias_folga?: number;
   }[];
   atribuicoes: {
     id: string;
@@ -116,6 +119,7 @@ export function montarInstancia(
     })),
     professores: dados.professores.map((p) => ({
       ...p,
+      dias_folga: p.dias_folga ?? 0,
       disponibilidade: disponibilidadePorProfessor.get(p.id) ?? {},
     })),
     atribuicoes: dados.atribuicoes.map((a) => ({
@@ -170,7 +174,10 @@ export async function buscarDadosUnidade(
       .select("id, nome, turno_id")
       .eq("unidade_id", unidadeId),
     supabase.from("disciplinas").select("id, nome").eq("unidade_id", unidadeId),
-    supabase.from("professores").select("id, nome").eq("unidade_id", unidadeId),
+    supabase
+      .from("professores")
+      .select("id, nome, dias_folga")
+      .eq("unidade_id", unidadeId),
     lerTodas((de, ate) =>
       supabase
         .from("disponibilidades")

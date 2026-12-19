@@ -64,6 +64,8 @@ class RegraMinhaCoisa(Regra):
 5. **Validar**: `cd engine && pytest tests/test_regras_<nome>.py -v` (passa),
    depois `pytest` (suíte inteira), `ruff check . && mypy src`.
 6. **Commit**: `feat(engine): regra <hard|soft> de <descrição>`.
+7. **Levar ao usuário**: a regra ainda não existe para a escola. Banco,
+   menu Regras e mensagem de inviabilidade seguem a skill `regra-no-app`.
 
 ## Armadilhas conhecidas
 

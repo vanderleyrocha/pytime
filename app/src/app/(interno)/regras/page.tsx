@@ -48,6 +48,8 @@ export default async function PaginaRegras() {
         return nomeDisciplina[p.disciplina_id as string] ?? "";
       case "aulas_juntas":
         return "todas as disciplinas";
+      case "folgas_professor":
+        return "conforme o cadastro de cada professor";
       case "preferencia_disciplina":
         return `${nomeDisciplina[p.disciplina_id as string] ?? ""} ${p.modo} ${(
           p.ordens as number[]

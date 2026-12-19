@@ -30,6 +30,7 @@ def instancia_minima(
     geminadas: dict[str, int] | None = None,  # disciplina -> nº pares
     recurso_ids: dict[str, list[str]] | None = None,  # disciplina -> recursos
     disponibilidade: dict[str, dict] | None = None,  # professor -> {slot: status}
+    dias_folga: dict[str, int] | None = None,  # professor -> dias sem aula
 ) -> Instancia:
     """Uma turma, um turno; cargas devem somar dias*por_dia (matriz cheia)."""
     cargas = cargas or {"mat": 8, "por": 8, "his": 4}
@@ -38,13 +39,19 @@ def instancia_minima(
     geminadas = geminadas or {}
     recurso_ids = recurso_ids or {}
     disponibilidade = disponibilidade or {}
+    dias_folga = dias_folga or {}
     return Instancia(
         turnos=[Turno(id="manha", nome="Manhã")],
         slots=slots_semana("manha", dias, por_dia),
         turmas=[Turma(id="t1", nome="Turma 1", turno_id="manha")],
         disciplinas=[Disciplina(id=d, nome=d.capitalize()) for d in cargas],
         professores=[
-            Professor(id=p, nome=p, disponibilidade=disponibilidade.get(p, {}))
+            Professor(
+                id=p,
+                nome=p,
+                disponibilidade=disponibilidade.get(p, {}),
+                dias_folga=dias_folga.get(p, 0),
+            )
             for p in sorted(set(profs.values()))
         ],
         atribuicoes=[

@@ -16,7 +16,8 @@ export type TipoRegra =
   | "aulas_juntas"
   | "disciplina_sincronizada"
   | "disponibilidade_disciplina"
-  | "preferencia_disciplina_horario";
+  | "preferencia_disciplina_horario"
+  | "folgas_professor";
 
 export const CATALOGO_REGRAS: Record<
   TipoRegra,
@@ -111,6 +112,13 @@ export const CATALOGO_REGRAS: Record<
     modo: "fixa_soft",
     temParametros: false,
   },
+  folgas_professor: {
+    rotulo: "Dias de folga do professor",
+    descricao:
+      "Cada professor fica sem aula na quantidade de dias de folga do cadastro dele (Professores); o gerador escolhe os dias. Preferencial: gera mesmo sem cumprir e mostra quantas folgas faltaram a cada professor.",
+    modo: "alternavel",
+    temParametros: false,
+  },
 };
 
 export function hardPadrao(tipo: TipoRegra): boolean {
@@ -131,6 +139,7 @@ export const esquemaParametros = z
     semParametros("aulas_juntas"),
     semParametros("disponibilidade_disciplina"),
     semParametros("preferencia_disciplina_horario"),
+    semParametros("folgas_professor"),
     z.object({
       tipo: z.literal("disciplina_sincronizada"),
       disciplina_id: z.uuid("Escolha a disciplina"),

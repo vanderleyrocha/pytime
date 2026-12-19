@@ -123,6 +123,74 @@ function explicarGeminadas(
   return `Aulas geminadas de ${descricao}: não sobram horários seguidos para os ${pares} exigidos. Como resolver: confira se ${prof} não tem aulas em outras turmas justamente nos horários seguidos que restam (libere mais horários na disponibilidade ou redistribua essas aulas) e se outras regras obrigatórias não ocupam esses horários; se não der, reduza "Geminadas (pares)" em Atribuições.`;
 }
 
+/**
+ * Menor número de dias em que as aulas do professor cabem, olhando só para
+ * ele: por dia, conta os horários das turmas dele em que não está
+ * indisponível, e enche primeiro os dias com mais horários. É uma cota
+ * inferior: as aulas dos outros professores podem exigir mais dias.
+ */
+function minimoDeDias(
+  professorId: string,
+  instancia: InstanciaMotor,
+): { aulas: number; dias: number } {
+  const prof = instancia.professores.find((p) => p.id === professorId);
+  const atribs = instancia.atribuicoes.filter(
+    (a) => a.professor_id === professorId,
+  );
+  const aulas = atribs.reduce((soma, a) => soma + a.carga_semanal, 0);
+  const turmas = instancia.turmas.filter((t) =>
+    atribs.some((a) => a.turma_id === t.id),
+  );
+  const horariosPorDia = new Map<number, Set<string>>();
+  for (const s of instancia.slots) {
+    const serve = turmas.some(
+      (t) =>
+        t.turno_id === s.turno_id &&
+        t.disponibilidade?.[s.id] !== "indisponivel",
+    );
+    if (!serve || prof?.disponibilidade[s.id] === "indisponivel") continue;
+    const doDia = horariosPorDia.get(s.dia) ?? new Set<string>();
+    doDia.add(s.id);
+    horariosPorDia.set(s.dia, doDia);
+  }
+  const capacidades = [...horariosPorDia.values()]
+    .map((h) => h.size)
+    .sort((x, y) => y - x);
+  let dias = 0;
+  let cabem = 0;
+  while (cabem < aulas && dias < capacidades.length)
+    cabem += capacidades[dias++];
+  return { aulas, dias };
+}
+
+/**
+ * Diagnóstico dos dias de folga: se a carga do professor sozinha já não
+ * cabe nos dias que sobram, diz quantas folgas suprimir; senão o conflito é
+ * com o restante do horário e só a regra preferencial dá a contagem exata.
+ */
+function explicarFolgas(
+  id: string,
+  instancia: InstanciaMotor,
+  nomes: Nomes,
+  contexto: Contexto,
+): string {
+  const rotulo = CATALOGO_REGRAS.folgas_professor.rotulo;
+  const nome = nomes.professores.get(id) ?? `um professor removido (${id})`;
+  const pedidas =
+    instancia.professores.find((p) => p.id === id)?.dias_folga ?? 0;
+  const folgas = (n: number) => plural(n, "dia de folga", "dias de folga");
+  if (contexto === "edicao") {
+    return `Dias de folga de ${nome}: a grade não deixa os ${folgas(pedidas)} exigidos. Como resolver: concentre as aulas de ${nome} em menos dias.`;
+  }
+  const semana = new Set(instancia.slots.map((s) => s.dia)).size;
+  const { aulas, dias } = minimoDeDias(id, instancia);
+  const possiveis = Math.max(0, semana - dias);
+  if (pedidas > possiveis) {
+    return `Dias de folga de ${nome}: as ${plural(aulas, "aula", "aulas")} dele ocupam ao menos ${plural(dias, "dia", "dias")} dos ${semana} da semana, então não cabem os ${folgas(pedidas)} pedidos. Como resolver: suprima ${folgas(pedidas - possiveis)} — em Professores, reduza os dias de folga de ${nome} de ${pedidas} para ${possiveis} —, libere horários na disponibilidade dele ou reduza a carga.`;
+  }
+  return `Dias de folga de ${nome}: os ${folgas(pedidas)} pedidos não cabem junto com as demais exigências do horário (aulas de outros professores nas mesmas turmas, disponibilidades, outras regras obrigatórias). Como resolver: em Professores, reduza os dias de folga de ${nome}; ou, em Regras, torne "${rotulo}" preferencial (não obrigatória) e gere de novo — o horário sai mesmo assim e os pontos de atenção mostram quantas folgas faltaram a cada professor.`;
+}
+
 function traduzirMotivo(
   motivo: string,
   instancia: InstanciaMotor,
@@ -144,6 +212,8 @@ function traduzirMotivo(
     }
     case "geminadas":
       return explicarGeminadas(id, instancia, nomes, contexto);
+    case "folgas":
+      return explicarFolgas(id, instancia, nomes, contexto);
     case "recurso": {
       const nome = nomes.recursos.get(id) ?? `um recurso removido (${id})`;
       return `Recurso ${nome}: a capacidade não comporta as aulas que o usam nos mesmos horários. Como resolver: aumente a capacidade do recurso ou retire-o de algumas atribuições.`;

@@ -144,6 +144,10 @@ cada commit; a suíte pytest completa roda no `pre-push`.
 
 - Skill `nova-regra` (`.claude/skills/nova-regra/`): passo a passo TDD para
   adicionar uma regra ao catálogo. Use-a sempre que criar regra nova.
+- Skill `regra-no-app` (`.claude/skills/regra-no-app/`): checklist do que uma
+  regra nova exige fora do motor (migration do catálogo, menu Regras,
+  tradução do núcleo de conflito, dado novo de cadastro). Use-a depois da
+  `nova-regra`.
 - Skill `validar` (`.claude/skills/validar/`): escolhe e roda as validações
   conforme as pastas alteradas, com as travas de staging e de worker ligado.
 - Skill `benchmark` (`.claude/skills/benchmark/`): compara `master` × branch
